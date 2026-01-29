@@ -1,0 +1,24 @@
+# Render Blueprint Configuration
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: pega-mcp-server
+    runtime: node
+    region: oregon # or your preferred region
+    plan: free # or starter, standard, etc.
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: LOG_LEVEL
+        value: info
+      - key: AUTH_TOKEN
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://pega.com,https://*.pega.com,https://*.pegacloud.io
+    autoDeploy: true

@@ -1,0 +1,47 @@
+{
+  "name": "pega-mcp-server",
+  "version": "1.0.0",
+  "description": "Model Context Protocol (MCP) server for Pega GenAI agents",
+  "main": "src/index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pega",
+    "genai",
+    "json-rpc"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "uuid": "^9.0.0",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.0.2",
+    "supertest": "^6.3.3"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "testMatch": ["**/tests/**/*.test.js"],
+    "moduleFileExtensions": ["js", "mjs"],
+    "verbose": true,
+    "testTimeout": 10000,
+    "forceExit": true,
+    "detectOpenHandles": true
+  }
+}
