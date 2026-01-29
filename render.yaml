@@ -17,8 +17,10 @@ services:
         value: 10000
       - key: LOG_LEVEL
         value: info
-      - key: AUTH_TOKEN
+      - key: AUTH_USERNAME
+        sync: false  # Set manually in Render dashboard
+      - key: AUTH_PASSWORD
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://pega.com,https://*.pega.com,https://*.pegacloud.io
+        value: https://pega.com,https://*.pega.com,https://*.pegacloud.io,https://*.pegademo.com,https://csfs251cai.pegademo.com
     autoDeploy: true

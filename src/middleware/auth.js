@@ -1,27 +1,9 @@
 /**
  * Authentication Middleware
- * Validates Bearer tokens from Pega requests
+ * Supports Basic Authentication for Pega requests
  */
 
 import { logAuthAttempt } from '../utils/logger.js';
-
-/**
- * Extract Bearer token from Authorization header
- * @param {string} authHeader - Authorization header value
- * @returns {string|null} Token or null if not found
- */
-const extractBearerToken = (authHeader) => {
-  if (!authHeader || typeof authHeader !== 'string') {
-    return null;
-  }
-
-  const parts = authHeader.split(' ');
-  if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {
-    return null;
-  }
-
-  return parts[1];
-};
 
 /**
  * Timing-safe string comparison to prevent timing attacks
@@ -34,11 +16,9 @@ const timingSafeEqual = (a, b) => {
     return false;
   }
 
-  // Ensure same length comparison to prevent length-based timing attacks
   const aLen = Buffer.byteLength(a);
   const bLen = Buffer.byteLength(b);
 
-  // Always compare full length to maintain constant time
   const aBuf = Buffer.alloc(Math.max(aLen, bLen));
   const bBuf = Buffer.alloc(Math.max(aLen, bLen));
 
@@ -54,14 +34,47 @@ const timingSafeEqual = (a, b) => {
 };
 
 /**
- * Authentication middleware factory
+ * Extract and decode Basic Auth credentials from Authorization header
+ * @param {string} authHeader - Authorization header value
+ * @returns {object|null} {username, password} or null if invalid
+ */
+const extractBasicCredentials = (authHeader) => {
+  if (!authHeader || typeof authHeader !== 'string') {
+    return null;
+  }
+
+  const parts = authHeader.split(' ');
+  if (parts.length !== 2 || parts[0].toLowerCase() !== 'basic') {
+    return null;
+  }
+
+  try {
+    const decoded = Buffer.from(parts[1], 'base64').toString('utf-8');
+    const colonIndex = decoded.indexOf(':');
+
+    if (colonIndex === -1) {
+      return null;
+    }
+
+    return {
+      username: decoded.substring(0, colonIndex),
+      password: decoded.substring(colonIndex + 1)
+    };
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
+ * Authentication middleware factory for Basic Auth
  * @param {object} options - Configuration options
- * @param {string} options.token - Expected authentication token
+ * @param {string} options.username - Expected username
+ * @param {string} options.password - Expected password
  * @param {boolean} options.enabled - Whether authentication is enabled
  * @returns {Function} Express middleware function
  */
 export const createAuthMiddleware = (options = {}) => {
-  const { token, enabled = true } = options;
+  const { username, password, enabled = true } = options;
 
   return (req, res, next) => {
     const reqLogger = req.logger;
@@ -72,10 +85,10 @@ export const createAuthMiddleware = (options = {}) => {
       return next();
     }
 
-    // Check if token is configured
-    if (!token) {
-      reqLogger.error('AUTH_TOKEN environment variable not configured');
-      logAuthAttempt(reqLogger, false, 'Server misconfiguration - no token configured');
+    // Check if credentials are configured
+    if (!username || !password) {
+      reqLogger.error('AUTH_USERNAME or AUTH_PASSWORD environment variables not configured');
+      logAuthAttempt(reqLogger, false, 'Server misconfiguration - credentials not configured');
       return res.status(500).json({
         jsonrpc: '2.0',
         id: null,
@@ -86,31 +99,35 @@ export const createAuthMiddleware = (options = {}) => {
       });
     }
 
-    // Extract token from Authorization header
+    // Extract credentials from Authorization header
     const authHeader = req.headers.authorization;
-    const providedToken = extractBearerToken(authHeader);
+    const credentials = extractBasicCredentials(authHeader);
 
-    if (!providedToken) {
+    if (!credentials) {
       logAuthAttempt(reqLogger, false, 'Missing or malformed Authorization header');
+      res.setHeader('WWW-Authenticate', 'Basic realm="Pega MCP Server"');
       return res.status(401).json({
         jsonrpc: '2.0',
         id: null,
         error: {
           code: -32002,
-          message: 'Authentication required: Missing or malformed Authorization header'
+          message: 'Authentication required: Missing or malformed Basic Authorization header'
         }
       });
     }
 
-    // Validate token using timing-safe comparison
-    if (!timingSafeEqual(providedToken, token)) {
-      logAuthAttempt(reqLogger, false, 'Invalid token');
+    // Validate credentials using timing-safe comparison
+    const usernameValid = timingSafeEqual(credentials.username, username);
+    const passwordValid = timingSafeEqual(credentials.password, password);
+
+    if (!usernameValid || !passwordValid) {
+      logAuthAttempt(reqLogger, false, 'Invalid credentials');
       return res.status(401).json({
         jsonrpc: '2.0',
         id: null,
         error: {
           code: -32002,
-          message: 'Authentication failed: Invalid token'
+          message: 'Authentication failed: Invalid credentials'
         }
       });
     }

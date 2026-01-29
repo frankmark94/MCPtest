@@ -17,7 +17,8 @@ import { handleMcpRequest, getServerInfo } from './handlers/mcp.js';
 
 // Configuration
 const PORT = process.env.PORT || 3000;
-const AUTH_TOKEN = process.env.AUTH_TOKEN;
+const AUTH_USERNAME = process.env.AUTH_USERNAME;
+const AUTH_PASSWORD = process.env.AUTH_PASSWORD;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // Create Express app
@@ -66,8 +67,9 @@ app.use((err, req, res, next) => {
 
 // Authentication middleware (skip for health check)
 const authMiddleware = createAuthMiddleware({
-  token: AUTH_TOKEN,
-  enabled: !!AUTH_TOKEN
+  username: AUTH_USERNAME,
+  password: AUTH_PASSWORD,
+  enabled: !!(AUTH_USERNAME && AUTH_PASSWORD)
 });
 
 app.use(conditionalAuth(authMiddleware, ['/health', '/']));
@@ -197,7 +199,7 @@ const server = app.listen(PORT, () => {
   logger.info('Server started', {
     port: PORT,
     environment: NODE_ENV,
-    authEnabled: !!AUTH_TOKEN,
+    authEnabled: !!(AUTH_USERNAME && AUTH_PASSWORD),
     version: getServerInfo().version
   });
 
